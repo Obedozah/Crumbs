@@ -20,7 +20,7 @@ function AppRoutes() {
                 <Route path="/register" element={<Register />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/forgot-password" element={<ForgotPassword />} />
-                <Route path="/jerry-test" element={<JerryTestPage />} />
+                <Route path="/jerrytestPage" element={<JerryTestPage />} />
             </Route>
             <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<Dashboard />} />
