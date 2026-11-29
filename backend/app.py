@@ -70,13 +70,15 @@ def get_menu():
 #     data = pipeline_orders( toastAPI_orders() )
 #     return data["sales"]
 
-
+@app.route('/getGraphData')
 def graph_data_totals(firebase_data, group_by=None):
     """Return sales, tips, and tax for every check in the order data.
 
     Toast order records can contain multiple checks, so each check is returned
     as its own result. Sales comes from the check amount, tips are summed from
     its payments, and tax is summed from its selections.
+
+    group_by: "month", "week", "weekday"
     """
     order_totals = []
     grouped_totals = {}
@@ -84,19 +86,13 @@ def graph_data_totals(firebase_data, group_by=None):
     for order in firebase_data:
         for check in order.get("checks", []):
             sales = check.get("amount") or 0
-            tips = sum(
-                payment.get("tipAmount") or 0
-                for payment in check.get("payments", [])
-            )
-            tax = sum(
-                selection.get("tax") or 0
-                for selection in check.get("selections", [])
-            )
+            tips = sum(p.get("tipAmount") or 0 for p in check.get("payments", []))
+            taxes = sum(s.get("tax") or 0 for s in check.get("selections", []))
 
             check_totals = {
                 "sales": round(sales, 2),
                 "tips": round(tips, 2),
-                "tax": round(tax, 2),
+                "taxes": round(taxes, 2)
             }
 
             if group_by is None:
@@ -109,6 +105,7 @@ def graph_data_totals(firebase_data, group_by=None):
             opened_date = order.get("openedDate") or order.get("businessDate")
             if not opened_date:
                 raise ValueError("Orders need openedDate or businessDate to group by date")
+
             order_date = datetime.fromisoformat(opened_date.replace("Z", "+00:00")).date()
 
             if group_by == "month":
@@ -118,14 +115,23 @@ def graph_data_totals(firebase_data, group_by=None):
             else:
                 key = order_date.strftime("%A")
 
-            group = grouped_totals.setdefault(
-                key, {"orders": 0, "sales": 0.0, "tips": 0.0, "tax": 0.0}
-            )
+            group = grouped_totals.setdefault(key, {
+                "orders": 0, "sales": 0.0, "tips": 0.0, "taxes": 0.0
+            })
+
             group["orders"] += 1
-            for field in ("sales", "tips", "tax"):
+            for field in check_totals:
                 group[field] = round(group[field] + check_totals[field], 2)
 
-    return grouped_totals if group_by is not None else order_totals
+    # Convert grouped totals into an array for Recharts
+    if group_by is not None:
+        results = [
+            {"period": period, **totals}
+            for period, totals in grouped_totals.items()
+        ]
+        return jsonify(results)
+
+    return jsonify(order_totals)
 
 
 def load_firebase_data():
@@ -161,7 +167,7 @@ def get_sales(group_by=None):
     # argument keeps the function convenient to call directly as well.
     group_by = group_by or request.args.get("group_by")
     firebase_data = load_firebase_data()
-    return jsonify(graph_data_totals(firebase_data, group_by))
+    return graph_data_totals(firebase_data, group_by)
 
 
 def upload_orders(order_dictionary, business_id):
