@@ -148,3 +148,6 @@ vite.config.ts.timestamp-*
 
 db/
 backend/DB/
+/.vscode
+/backend/__pycache__
+.pyc
