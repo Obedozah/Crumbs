@@ -1,0 +1,55 @@
+.jerry-test-page {
+  /* width: min(100% - 32px, 1080px); */
+  margin: 0 auto;
+}
+
+.graph-Form-Box {
+  width: 100%;
+  min-height: 40px;
+  margin: 0 auto 30px;
+}
+
+.graph-Form-Box form {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+}
+
+.graph-Form-Box label {
+  margin: 0;
+}
+
+.graph-content {
+    /* background-color: blue; */
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 20px;
+  width: 100%;
+}
+
+.graph-radio-box {
+  flex: 0 0 180px;
+  min-height: 500px;
+  background-color: pink;
+}
+
+.graph-box {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 500px;
+  background-color: rgb(175, 243, 243);
+}
+
+@media (max-width: 600px) {
+  .graph-content {
+    flex-direction: column;
+  }
+
+  .graph-radio-box {
+    flex-basis: auto;
+    min-height: 80px;
+  }
+}
