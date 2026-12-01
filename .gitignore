@@ -148,3 +148,9 @@ vite.config.ts.timestamp-*
 
 db/
 backend/DB/
+
+
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
