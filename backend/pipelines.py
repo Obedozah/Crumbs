@@ -1,42 +1,7 @@
 from firebase_config import db
 from firebase_admin import firestore
-from zoneinfo import ZoneInfo
-from datetime import datetime, date, timezone, timedelta
+from toastAPI import socal_date
 
-
-def socal_date(startend=None):
-    """
-    Function Name: socal_date
-    Programmer: Jerry Ochoa
-
-    This function is used to return a formatted current date to use when calling the POS API
-    that requires a date range. This function takes in one text parameter of start or end that will
-    return the date with a start of the day or end of the day time stamp. Leaving the parameter empty
-    will return the current date without a time stamp.
-
-    """
-    socal_tz = ZoneInfo("America/Los_Angeles")
-    today = datetime.now(socal_tz)
-
-    if startend is None:
-        return today.strftime("%Y-%m-%d")
-
-    if startend == "start":
-        socal_date = today.replace(
-            hour=0, minute=0, second=0, microsecond=0
-        )
-    elif startend == "end":
-        socal_date = today.replace(
-            hour=23, minute=59, second=59, microsecond=999000
-        )
-    else:
-        raise ValueError("Pick 'start' or 'end'")
-
-    return (
-        socal_date.astimezone(ZoneInfo("UTC"))
-        .isoformat(timespec="milliseconds")
-        .replace("+00:00", "Z")
-    )
 
 def pipeline_orders(ordersJSON):
     """
@@ -195,41 +160,30 @@ def upload_dailyReport(order_dictionary, business_id):
           .collection("reports")
     )
 
-    totals = calc_daily(order_dictionary)
-    orders_ref.document(socal_date()).set(totals)
-
-def calc_daily(order_dictionary):
-    totals = {
-        "total_tips": 0,
-        "total_sales": 0
-    }
-    for date_string, date_data in order_dictionary.items():
-        orders = date_data.get("orders", {})
-        for order_id, order_details in orders.items():
-            print("----------------------------------------")
-            print(f"ID: {order_id}")
-            for check in order_details.get("checks", []):
-                for paym in check.get("payments", []):
-                    totals["total_sales"] += paym.get("amount")
-                    print(f"Amount from dictionary: {paym.get("amount")}")
-                    totals["total_tips"] += paym.get("tipAmount")
-                    print(f"Amount tips from dictionary: {paym.get("tipAmount")}")
-    
-    totals["total_sales"] = round(totals["total_sales"], 2)
-    totals["total_tips"] = round(totals["total_tips"], 2)
-    return totals
-
-def upload_dailyReport(order_dictionary, business_id):
-    orders_ref = (
-        db.collection("businesses")
-          .document(business_id)
-          .collection("reports")
-    )
+    def calc_daily(order_dictionary):
+        totals = {
+            "total_tips": 0,
+            "total_sales": 0
+        }
+        for date_string, date_data in order_dictionary.items():
+            orders = date_data.get("orders", {})
+            for order_id, order_details in orders.items():
+                print("----------------------------------------")
+                print(f"ID: {order_id}")
+                for check in order_details.get("checks", []):
+                    for paym in check.get("payments", []):
+                        totals["total_sales"] += paym.get("amount")
+                        print(f"Amount from dictionary: {paym.get("amount")}")
+                        totals["total_tips"] += paym.get("tipAmount")
+                        print(f"Amount tips from dictionary: {paym.get("tipAmount")}")
+        
+        totals["total_sales"] = round(totals["total_sales"], 2)
+        totals["total_tips"] = round(totals["total_tips"], 2)
+        return totals
 
     totals = calc_daily(order_dictionary)
     print(totals)
     orders_ref.document(f"daily_{socal_date()}").set(totals)
-
 
 def pipeline_menu(menuJSON):
     """Turns a Toast menu response into a dictionary of menu items keyed by GUID.

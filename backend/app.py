@@ -9,30 +9,15 @@ pipelines to filter and format relevant records, and Managing database connectio
 to push and fetch records in Firebase.
 
 """
-import os
-from firebase_admin import credentials, firestore, initialize_app
-from firebase_admin import credentials, initialize_app, firestore
-import firebase_admin
-from datetime import datetime, date, time, timezone, timedelta
-from datetime import date, datetime
-from zoneinfo import ZoneInfo
+from datetime import datetime, timedelta
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-import requests
-import bcrypt
 import json
 from pathlib import Path
 
-from firebase_config import db
-from toastAPI import socal_date, toastAPI_menu, toastAPI_orders
+# Module Imports
 from pipelines import *
-from dotenv import load_dotenv
-from google.cloud.firestore_v1.base_query import FieldFilter
-
-# API Keys
-load_dotenv()
-clientID = os.getenv('clientID')
-clientSecret = os.getenv('clientSecret')
+from toastAPI import toastAPI_menu, toastAPI_orders
 
 app = Flask(__name__)
 CORS(app, origins=["http://localhost:5173"])
@@ -56,8 +41,6 @@ def API_SYNC_Button():
     print("data added to firebase DB !")
 
     return order_dictionary
-
-    menu_dictionary = pipeline_menu(toastAPI_menu())
 
 @app.route('/getmenu')
 def get_menu():
@@ -168,21 +151,6 @@ def get_sales(group_by=None):
     group_by = group_by or request.args.get("group_by")
     firebase_data = load_firebase_data()
     return graph_data_totals(firebase_data, group_by)
-
-
-def upload_orders(order_dictionary, business_id):
-
-    orders_ref = (
-        db.collection("businesses")
-          .document(business_id)
-          .collection("orders")
-    )
-
-    for date_data in order_dictionary.values():
-        for order_id, order_data in date_data["orders"].items():
-
-            orders_ref.document(order_id).set(order_data)
-
 
 
 if __name__ == '__main__':
