@@ -22,23 +22,10 @@ function Dashboard() {
                 <button type="button" className="btn btn-primary">Connect Toast</button>
             </header>
 
-            <div className="stat-grid">
-                {stats.map((stat) => (
-                    <div className="card stat-card" key={stat.label}>
-                        <p className="stat-label">{stat.label}</p>
-                        <p className="stat-value">{stat.value}</p>
-                    </div>
-                ))}
-            </div>
-
             <div className="panel-grid">
                 <section className="card panel">
                     <h3>Sales Over Time</h3>
                     <div className="empty-state">Connect your Toast account to see sales data.</div>
-                </section>
-                <section className="card panel">
-                    <h3>Top Menu Items</h3>
-                    <div className="empty-state">No menu data yet.</div>
                 </section>
             </div>
         </div>
