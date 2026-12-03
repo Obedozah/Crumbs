@@ -14,7 +14,7 @@ function Contact() {
             <header className="page-header">
                 <p className="eyebrow">Contact</p>
                 <h1>Get in Touch</h1>
-                <p className="lead">something</p>
+                <p className="lead">We're here to give you a hand with any application related inquiries and lend you an ear for any meaningful feedback/suggestions you might have.</p>
             </header>
 
             <section className="frame">
