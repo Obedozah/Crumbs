@@ -17,7 +17,7 @@ def pipeline_orders(ordersJSON):
     order_dictionary = {}
 
     for order in ordersJSON:
-        currentDate = socal_date() 
+        currentDate = socal_date() #order["businessDate"] ADD THIS BUT TAKE AWAY TIME AT THE END
         ## As long as the order is not voided
         if order["voided"] == False: 
             ## If the date is not in the dictionary yet
@@ -77,6 +77,7 @@ def pipeline_orders(ordersJSON):
 
                 # to fix this error: 'NoneType' object is not subscriptable
                 item = select.get("item") or {}
+                itemGroup = select.get("itemGroup") or {}
                 ##############
 
                 selectItems = {
@@ -89,8 +90,8 @@ def pipeline_orders(ordersJSON):
                         "multiLocationId": item.get("multiLocationId") #select["item"]["multiLocationId"]
                         },
                     "itemGroup": {
-                        "guid": select["itemGroup"]["guid"],
-                        "multiLocationId": select["itemGroup"]["multiLocationId"]
+                        "guid": itemGroup.get("guid"),
+                        "multiLocationId": itemGroup.get("multiLocationId")
                     },
                     "modifiers": [], # Need to append data to this as well,
                     "preDiscountPrice": select["preDiscountPrice"],
@@ -137,8 +138,11 @@ def pipeline_orders(ordersJSON):
             #4 Adding the orders to the main Dictionary
             # order_dictionary[socal_date()]["orders"].append(orderItem)
             order_dictionary[currentDate]["orders"][orderItem["guid"]] = orderItem
+    
+    print("Dictionary Done.")
 
     return order_dictionary
+
 
 def upload_orders(order_dictionary, business_id):
     
@@ -153,6 +157,7 @@ def upload_orders(order_dictionary, business_id):
 
             orders_ref.document(order_id).set(order_data)
 
+#smaller pipeline{sales:0, tax:0,...}
 def upload_dailyReport(order_dictionary, business_id):
     orders_ref = (
         db.collection("businesses")
@@ -184,6 +189,7 @@ def upload_dailyReport(order_dictionary, business_id):
     totals = calc_daily(order_dictionary)
     print(totals)
     orders_ref.document(f"daily_{socal_date()}").set(totals)
+
 
 def pipeline_menu(menuJSON):
     """Turns a Toast menu response into a dictionary of menu items keyed by GUID.
@@ -223,6 +229,7 @@ def pipeline_menu(menuJSON):
         add_group(menu)
 
     return menu_dictionary
+
 
 def pipeline_TimeEntries(timeJSON):
     print("Creating Dictionary . . . .")
@@ -265,7 +272,6 @@ def pipeline_TimeEntries(timeJSON):
     return entries_dictionary
 
 # def upload_TimeEntries(entries_dictionary, business_id):
-
 def pipeline_Labor(tempVar, business_id):
     labor_dictionary = {}
 
@@ -282,4 +288,3 @@ def pipeline_Labor(tempVar, business_id):
 
     return labor_dictionary
 
-# def update_labor():
