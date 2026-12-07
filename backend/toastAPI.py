@@ -165,7 +165,6 @@ def toastAPI_labor():
         "Content-Type": "application/json",
         "Toast-Restaurant-External-ID": "f8510642-286e-49c4-a5f9-31b00dd0433b" #Restaurant GUID
     }
-#########################################################################################################################################
     
     # Labor Entries
     labor_url = "https://ws-api.toasttab.com/labor/v1/timeEntries"

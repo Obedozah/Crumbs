@@ -168,22 +168,28 @@ def toastAPI_JSONfile_maker():
 
     return 'done'
 
+@app.route('/order-pipeline-test')
+def order_pipeline_test():
+    start = '2026-09-01'
+    end = '2026-09-15'
+    return pipeline_orders(toastAPI_orders(start, end))
+
 @app.route('/rangeToFirebase')
 def range_to_firebase():
     '''
     Adds a toast date range to the firebase DB
     '''
     # change this date to add
-    start = '2026-09-01'
-    end = '2026-09-15'
+    start = '2026-09-15'
+    end = '2026-09-30'
 
     data = toastAPI_orders(start, end) 
     order_dictionary = pipeline_orders(data)
-    return order_dictionary
-    # upload_orders(order_dictionary, "business_abc123") 
-    # return f'Date Rannge: [{start}] - [{end}] added to the firebase DB !'
-# I havent ran it yet - keep track of what dates are pushed to the DB
-# YOU NEED TO FIX THE DATE HEADER ON THE PIPELINE
+    # return order_dictionary
+    upload_orders(order_dictionary, "business_abc123") 
+    return f'Date Rannge: [{start}] - [{end}] added to the firebase DB !'
+# 9/1 through 9/15
+#
 
 
 

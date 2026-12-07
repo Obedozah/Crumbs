@@ -17,15 +17,13 @@ def pipeline_orders(ordersJSON):
     order_dictionary = {}
 
     for order in ordersJSON:
-        currentDate = socal_date() #order["businessDate"] ADD THIS BUT TAKE AWAY TIME AT THE END
-        ## As long as the order is not voided
+        headerDate = socal_date(None, order["checks"][0]["createdDate"])
+        
         if order["voided"] == False: 
             ## If the date is not in the dictionary yet
-            # todayDate = order["openedDate"]
-            if currentDate not in order_dictionary:
-                order_dictionary[currentDate] = {
-                    "orders": {},
-                    # "labor": [],                
+            if headerDate not in order_dictionary:
+                order_dictionary[headerDate] = {
+                    "orders": {},               
                 }
 
             # One Order - Level#1
@@ -46,7 +44,7 @@ def pipeline_orders(ordersJSON):
                             }
                         ],
                         "closedDate": order["checks"][0]["closedDate"],
-                        "createdDate": currentDate,
+                        "createdDate": headerDate,
                         "guid": order["guid"],
                         "modifiedDate": order["modifiedDate"],
                         "openedDate": order["openedDate"],
@@ -137,7 +135,7 @@ def pipeline_orders(ordersJSON):
 
             #4 Adding the orders to the main Dictionary
             # order_dictionary[socal_date()]["orders"].append(orderItem)
-            order_dictionary[currentDate]["orders"][orderItem["guid"]] = orderItem
+            order_dictionary[headerDate]["orders"][orderItem["guid"]] = orderItem
     
     print("Dictionary Done.")
 
@@ -145,17 +143,33 @@ def pipeline_orders(ordersJSON):
 
 
 def upload_orders(order_dictionary, business_id):
-    
+    db = firestore.client()
+
     orders_ref = (
         db.collection("businesses")
-          .document(business_id)
-          .collection("orders")
+        .document(business_id)
+        .collection("orders")
     )
 
-    for date_data in order_dictionary.values():
-        for order_id, order_data in date_data["orders"].items():
+    orders = list(order_dictionary.items())
 
-            orders_ref.document(order_id).set(order_data)
+    # Firestore allows a maximum of 500 writes per batch.
+    batch_size = 400
+
+    for start in range(0, len(orders), batch_size):
+        batch = db.batch()
+        current_orders = orders[start:start + batch_size]
+
+        for order_id, order_data in current_orders:
+            document_ref = orders_ref.document(str(order_id))
+            batch.set(document_ref, order_data)
+
+        batch.commit()
+
+        print(
+            f"Uploaded {len(current_orders)} orders "
+            f"({start + len(current_orders)}/{len(orders)})"
+        )
 
 #smaller pipeline{sales:0, tax:0,...}
 def upload_dailyReport(order_dictionary, business_id):
