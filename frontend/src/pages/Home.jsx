@@ -4,22 +4,22 @@ import { useAuth } from '../context/AuthContext';
 const features = [
     {
         title: "Connect Toast",
-        text: "Get a headstart by importing your data here from Toast.",             /*Text Idea: Get a headstart by importing your data here from Toast. / Make use of existing data to jumpstart your work here.*/
+        text: "Allows import of Toast POS data to your Crumbs dashboard",
     },
     {
-        title: "See Your Numbers",
-        text: "View your data in a simple way with options for a more detailed view.",             /*Text Idea: View your data in a simple way with options for a more detailed view. / We offer multiple ways for you to see your data.*/
+        title: "Add External Expenses",
+        text: "Allows import of external restaurant spending not tracked by Toast POS",
     },
     {
         title: "Spot Trends",
-        text: "Compare and contrast data to spot insightful patterns.",             /*Text Idea: Compare and contrast data to spot insightful patterns.*/
+        text: "Creates dashboards/reports from your Toast and manually imported data through daily refreshes",
     },
 ];
 
 const steps = [
-    { title: "Step 1", text: "Get started by signing up for a Crumbs account if you haven't already." },             /*Text Idea: Get started by signing up for a Crumbs account if you haven't already.*/
-    { title: "Step 2", text: "Input your data here or speed things up and import your data from Toast." },                    /*Text Idea: Input your data here or speed things up and import your data from Toast.*/
-    { title: "Step 3", text: "Receive summaries and feedback from your growing data." },           /*Text Idea: Receive summaries and feedback from your growing data.*/
+    { title: "Step 1", text: "Get started by signing up for a Crumbs account if you haven't already" },
+    { title: "Step 2", text: "Input your data from Toast" },
+    { title: "Step 3", text: "Receive summaries and feedback from your growing data" },
 ];
 
 function Home() {
@@ -31,9 +31,9 @@ function Home() {
                 <div className="frame-inner hero">
                     <div className="hero-text">
                         <p className="eyebrow">Toast API &times; Data Analysis</p>
-                        <h1>Your helpful business companion.</h1>                          {/*Text Idea: Your helpful business companion*/}
+                        <h1>Your helpful business companion</h1>
                         <p className="lead">
-                            Easy to get started with, simple to view all of your data with                               {/*Text Idea: Easy to get started with, simple to view crucial data with.*/}
+                            Easy to get started with, simple to view all of your data with
                         </p>
                         <div className="button-row">
                             {user ? (
@@ -55,7 +55,6 @@ function Home() {
                 <div className="card-grid">
                     {features.map((feature) => (
                         <div className="card" key={feature.title}>
-                            <span className="card-dot" />
                             <h3>{feature.title}</h3>
                             <p>{feature.text}</p>
                         </div>

@@ -12,16 +12,15 @@ function Contact() {
     return (
         <div className="container">
             <header className="page-header">
-                <p className="eyebrow">Contact</p>
                 <h1>Get in Touch</h1>
-                <p className="lead">We're here to give you a hand with any application related inquiries and lend you an ear for any meaningful feedback/suggestions you might have.</p>
+                <p className="lead">We're here to give you a hand with any application related inquiries and take meaningful feedback/suggestions you might have.</p>
             </header>
 
             <section className="frame">
                 <div className="frame-inner contact-card">
                     <div className="contact-info">
                         <h2>Reach Us</h2>
-                        <p><strong>Email</strong><br />asdlk@gmail.com</p>
+                        <p><strong>Email</strong><br />test@crumbs.com</p>
                         <p><strong>Project</strong><br />COMP 490 &middot; Fall 2026</p>
                     </div>
                     <div className="contact-form-wrap">
