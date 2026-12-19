@@ -1,107 +1,113 @@
-import { useEffect, useState } from 'react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import FilterSidebar from '../components/dashboard/FilterSidebar';
+import { KpiCards, MoneyCard, TrendCard, WeekdayCard } from '../components/dashboard/DashboardCharts';
+import { getSales } from '../lib/api';
+import { formatRange, periodKeys, previousRange } from '../lib/dates';
+import { isComplete, prepareSales, summarize, trendRows, weekdayRows } from '../lib/salesSummary';
 
-// TODO: replace with Toast data
-const stats = [
-    { label: "Total Sales", value: "—" },
-    { label: "Orders", value: "—" },
-    { label: "Average Ticket", value: "—" },
-    { label: "Top Item", value: "—" },
-];
+const DEFAULT_METRIC = "sales";
 
-const groups = ["month", "week", "weekday"];
-const weekdays = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-
-function sortByPeriod(data, group) {
-    if (group === "weekday") {
-        return data.sort((a, b) => weekdays.indexOf(a.period) - weekdays.indexOf(b.period));
-    }
-    return data.sort((a, b) => a.period.localeCompare(b.period));
-}
-
-function formatMoney(value) {
-    return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
-}
-
+// Loads the sales once, then hands them to SalesView.
 function Dashboard() {
     const { user } = useAuth();
-    const [group, setGroup] = useState("month");
-    const [salesData, setSalesData] = useState([]);
+    const [sales, setSales] = useState(null);
     const [error, setError] = useState("");
 
+    // Weekly and monthly totals feed the date filter; weekday totals cover every date.
     useEffect(() => {
-        async function getGraphData() {
-            try {
-                const params = new URLSearchParams({ group_by: group });
-                const response = await fetch(`http://localhost:5000/getSales?${params}`);
+        const controller = new AbortController();
 
-                if (!response.ok) {
-                    throw new Error(`Request failed (${response.status})`);
-                }
+        Promise.all(["week", "month", "weekday"].map(group => getSales(group, controller.signal)))
+            .then(([week, month, weekday]) => setSales({ week, month, weekday }))
+            .catch(error => {
+                if (error.name !== "AbortError") setError(`Could not load sales data: ${error.message}`);
+            });
 
-                const data = await response.json();
-                const rows = Array.isArray(data) ? data : Object.values(data);
-                setError("");
-                setSalesData(sortByPeriod(rows, group));
-
-            } catch (error) {
-                setError(`Could not load sales data: ${error.message}`);
-            }
-        }
-
-        getGraphData();
-    }, [group]);
+        return () => controller.abort();
+    }, []);
 
     return (
-        <div className="container">
-            <header className="dashboard-header">
+        <div className="dash">
+            <header className="dash-header">
                 <div>
-                    <p className="eyebrow">Dashboard</p>
-                    <h1>Welcome back{user.displayName ? `, ${user.displayName}` : ""}</h1>
-                    <p className="muted">Signed in as {user.email}</p>
+                    <h1>Sales overview</h1>
+                    <p className="dash-sub">
+                        Welcome back{user.displayName ? `, ${user.displayName}` : ""} · {user.email}
+                    </p>
                 </div>
                 <button type="button" className="btn btn-primary">Connect Toast</button>
             </header>
 
-            <section className="card panel">
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 12, marginBottom: 20 }}>
-                    <h3 style={{ margin: 0 }}>Sales Over Time</h3>
-                    <div style={{ display: "flex", gap: 8 }}>
-                        {groups.map(item => (
-                            <button
-                                key={item}
-                                type="button"
-                                className={`btn btn-sm ${group === item ? "btn-primary" : "btn-secondary"}`}
-                                onClick={() => setGroup(item)}
-                                style={{ textTransform: "capitalize" }}
-                            >
-                                {item}
-                            </button>
-                        ))}
-                    </div>
-                </div>
+            {error ? (
+                <div className="dash-card chart-empty dash-error" role="alert">{error}</div>
+            ) : !sales ? (
+                <div className="dash-card chart-empty">Loading sales data…</div>
+            ) : (
+                <SalesView sales={sales} />
+            )}
+        </div>
+    );
+}
 
-                {error ? (
-                    <div className="empty-state">{error}</div>
-                ) : (
-                    <ResponsiveContainer width="100%" height={320}>
-                        <AreaChart data={salesData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-                            <defs>
-                                <linearGradient id="salesFill" x1="0" y1="0" x2="0" y2="1">
-                                    <stop offset="0%" stopColor="#ea913e" stopOpacity={0.4} />
-                                    <stop offset="100%" stopColor="#ea913e" stopOpacity={0} />
-                                </linearGradient>
-                            </defs>
-                            <CartesianGrid vertical={false} stroke="#edecea" />
-                            <XAxis dataKey="period" tickLine={false} axisLine={false} tick={{ fontSize: 12 }} />
-                            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} tickFormatter={value => `$${value.toLocaleString()}`} />
-                            <Tooltip formatter={value => formatMoney(value)} />
-                            <Area type="monotone" dataKey="sales" name="Sales" stroke="#ea913e" strokeWidth={3} fill="url(#salesFill)" />
-                        </AreaChart>
-                    </ResponsiveContainer>
-                )}
-            </section>
+// The filters and cards. Only mounts once the data is here, so the filters
+// can start on a range the data actually covers.
+function SalesView({ sales }) {
+    const data = useMemo(() => prepareSales(sales), [sales]);
+    const [range, setRange] = useState(data?.defaultRange);
+    const [metric, setMetric] = useState(DEFAULT_METRIC);
+
+    if (!data) {
+        return <div className="dash-card chart-empty">No sales data yet.</div>;
+    }
+
+    const { bounds, defaultRange } = data;
+    const index = range.unit === "week" ? data.weeks : data.months;
+    const totals = summarize(index, range);
+
+    // Compare with the same number of weeks or months just before, but only
+    // when the data has every day of both.
+    const previous = previousRange(range);
+    const canCompare = isComplete(range, bounds) && isComplete(previous, bounds);
+    const periodCount = periodKeys(range).length;
+    const compareLabel = periodCount === 1 ? `vs prev. ${range.unit}` : `vs prev. ${periodCount} ${range.unit}s`;
+
+    const isDefault = range.unit === defaultRange.unit && range.start === defaultRange.start && range.end === defaultRange.end;
+
+    function reset() {
+        setRange(defaultRange);
+        setMetric(DEFAULT_METRIC);
+    }
+
+    return (
+        <div className="dash-layout">
+            <FilterSidebar
+                range={range}
+                presets={data.presets}
+                bounds={bounds}
+                onRangeChange={setRange}
+                metric={metric}
+                onMetricChange={setMetric}
+                coverage={data.coverage}
+                canReset={!isDefault || metric !== DEFAULT_METRIC}
+                onReset={reset}
+            />
+
+            <div className="dash-main">
+                <KpiCards totals={totals} previous={canCompare ? summarize(index, previous) : null} compareLabel={compareLabel} />
+
+                <TrendCard
+                    rows={trendRows(index, range, metric, bounds)}
+                    unit={range.unit}
+                    metric={metric}
+                    rangeLabel={formatRange(range.start, range.end)}
+                />
+
+                <div className="dash-row">
+                    <WeekdayCard rows={weekdayRows(data.weekday, metric)} metric={metric} coverage={data.coverage} />
+                    <MoneyCard totals={totals} />
+                </div>
+            </div>
         </div>
     );
 }
