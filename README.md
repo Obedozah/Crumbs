@@ -24,13 +24,13 @@ Crumbs connects to a restaurant's Toast POS account to pull sales, labor, and tr
 
 ## Team
 
-| Name           | Role                     | GitHub                |
-|----------------|--------------------------|------------------------|
-| Jerry Ochoa | ? | [@jerryochoa8a](https://github.com/jerryochoa8a) |
-| Eric Davoodi | ? | [@ericdav6](https://github.com/ericdav6) |
-| Avery Lopez | ? | [@Obedozah](https://github.com/Obedozah) |
-| Victor Perez | ? | [@iiSaltyF](https://github.com/iiSaltyF) |
-| Alex Bzik | ? | [@AlexBz-12](https://github.com/AlexBz-12) |
+| Name           | GitHub                |
+|----------------|------------------------|
+| Jerry Ochoa | [@jerryochoa8a](https://github.com/jerryochoa8a) |
+| Eric Davoodi | [@ericdav6](https://github.com/ericdav6) |
+| Avery Lopez | [@Obedozah](https://github.com/Obedozah) |
+| Victor Perez | [@iiSaltyF](https://github.com/iiSaltyF) |
+| Alex Bzik | [@AlexBz-12](https://github.com/AlexBz-12) |
 
 ---
 
